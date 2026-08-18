@@ -60,6 +60,10 @@ spec:
                   on (e.g maas)
                 minLength: 1
                 type: string
+              endpointSubnet:
+                description: EndpointSubnet specifies the CIDR of the network to use
+                  for the Control Plane Endpoint DNS record (e.g. 10.0.0.0/24)
+                type: string
               failureDomains:
                 description: |-
                   FailureDomains are not usually defined on the spec.

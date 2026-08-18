@@ -37,6 +37,10 @@ type MaasClusterSpec struct {
 	// +optional
 	ControlPlaneEndpoint APIEndpoint `json:"controlPlaneEndpoint"`
 
+	// EndpointSubnet specifies the CIDR of the network to use for the Control Plane Endpoint DNS record (e.g. 10.0.0.0/24)
+	// +optional
+	EndpointSubnet string `json:"endpointSubnet,omitempty"`
+
 	// FailureDomains are not usually defined on the spec.
 	// but useful for MaaS since we can limit the domains to these
 	// +optional

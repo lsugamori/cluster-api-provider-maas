@@ -19,6 +19,7 @@ package controllers
 import (
 	"context"
 	"fmt"
+	"net"
 	"time"
 
 	"k8s.io/apimachinery/pkg/runtime"
@@ -179,7 +180,7 @@ func (r *MaasClusterReconciler) reconcileDNSAttachments(clusterScope *scope.Clus
 			continue
 		}
 
-		machineIP := getExternalMachineIP(m)
+		machineIP := getExternalMachineIP(m, clusterScope.MaasCluster.Spec.EndpointSubnet)
 		attached := currentIPs.Has(machineIP)
 		isRunningHealthy := IsRunning(m)
 
@@ -227,13 +228,32 @@ func IsRunning(m *infrav1beta1.MaasMachine) bool {
 	return state != nil && infrav1beta1.MachineRunningStates.Has(string(*state))
 }
 
-func getExternalMachineIP(machine *infrav1beta1.MaasMachine) string {
-	for _, i := range machine.Status.Addresses {
-		if i.Type == clusterv1.MachineExternalIP {
-			return i.Address
+func getExternalMachineIP(machine *infrav1beta1.MaasMachine, endpointSubnet string) string {
+	var fallbackIP string
+	var subnet *net.IPNet
+	if endpointSubnet != "" {
+		_, parsedSubnet, err := net.ParseCIDR(endpointSubnet)
+		if err == nil {
+			subnet = parsedSubnet
 		}
 	}
-	return ""
+
+	for _, i := range machine.Status.Addresses {
+		if i.Type == clusterv1.MachineExternalIP {
+			if fallbackIP == "" {
+				fallbackIP = i.Address
+			}
+			if subnet != nil {
+				ip := net.ParseIP(i.Address)
+				if ip != nil && subnet.Contains(ip) {
+					return i.Address
+				}
+			} else {
+				return i.Address
+			}
+		}
+	}
+	return fallbackIP
 }
 
 func (r *MaasClusterReconciler) reconcileNormal(_ context.Context, clusterScope *scope.ClusterScope) (ctrl.Result, error) {
